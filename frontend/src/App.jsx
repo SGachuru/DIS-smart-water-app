@@ -258,7 +258,8 @@ function App() {
     const trend = readings.filter((reading) => reading.meter_id === latestMeterId).slice(0, 8).reverse();
     const values = trend.map((reading) => Number(reading.reading_m3) || 0);
     const low = Math.min(...values);
-    const range = Math.max(...values) - low || 1;
+    const high = Math.max(...values);
+    const range = high - low || 1;
     const points = trend.map((reading, index) => ({
       reading,
       x: trend.length === 1 ? 320 : 24 + (index * 592) / (trend.length - 1),
@@ -307,7 +308,7 @@ function App() {
           <section className="panel chart-panel">
             <div className="panel-header"><div><span className="section-kicker">METER REGISTERS</span><h2>Register trend</h2></div><button className="text-button" onClick={() => setPage("Readings")}>All readings <Icon name="arrow" size={13} /></button></div>
             {trend.length ? <>
-              <div className="chart-summary"><span className="meter-code">{meterSerial(latestMeterId)}</span><strong>{Number(readings[0].reading_m3).toFixed(2)} m³</strong><small>Latest register</small></div>
+              <div className="chart-summary"><span className="meter-code">{meterSerial(latestMeterId)}</span><strong>{Number(readings[0].reading_m3).toFixed(2)} m³</strong><small>Range {low.toFixed(2)}–{high.toFixed(2)} m³</small></div>
               <div className="line-chart-wrap">
                 <svg className="line-chart" viewBox="0 0 640 144" preserveAspectRatio="none" role="img" aria-label={`Recent register trend for ${meterSerial(latestMeterId)}`}>
                   {[34, 76, 118].map((y) => <line key={y} x1="20" x2="620" y1={y} y2={y} className="chart-gridline" />)}
