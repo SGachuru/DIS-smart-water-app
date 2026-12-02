@@ -32,6 +32,7 @@ function Icon({ name, size = 18 }) {
     refresh: "M20 6v5h-5M4 18v-5h5M18.5 9A7 7 0 0 0 6 6.5L4 11M5.5 15A7 7 0 0 0 18 17.5l2-4.5",
     close: "M18 6 6 18M6 6l12 12",
     check: "M20 6 9 17l-5-5",
+    arrow: "M5 12h14M13 6l6 6-6 6",
   };
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -253,12 +254,49 @@ function App() {
   const shortDate = (value) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)) : "—";
 
   function Overview() {
-    const latest = readings.slice(0, 8);
-    const chartMax = Math.max(...latest.map((item) => Number(item.reading_m3) || 0), 1);
+    const latestMeterId = readings[0]?.meter_id;
+    const trend = readings.filter((reading) => reading.meter_id === latestMeterId).slice(0, 8).reverse();
+    const values = trend.map((reading) => Number(reading.reading_m3) || 0);
+    const low = Math.min(...values);
+    const range = Math.max(...values) - low || 1;
+    const points = trend.map((reading, index) => ({
+      reading,
+      x: trend.length === 1 ? 320 : 24 + (index * 592) / (trend.length - 1),
+      y: 120 - (((Number(reading.reading_m3) || 0) - low) / range) * 82,
+    }));
     const latestRegister = readings[0] ? `${Number(readings[0].reading_m3).toFixed(1)} m³ latest register` : "Waiting for first reading";
     const readingCountDetail = `${latestRegister} · ${hasMore.readings ? `showing ${readings.length}` : `${readings.length} total`} records`;
     return (
       <>
+        <section className="welcome-panel">
+          <div className="welcome-copy">
+            <span className="welcome-eyebrow"><span className="welcome-mark"><Icon name="grid" size={14} /></span> OPERATIONS OVERVIEW</span>
+            <h2>Water operations,<br />all in one place.</h2>
+            <p>Keep track of your meters, readings, billing and payments from a single workspace.</p>
+            <div className="welcome-details">
+              <span><Icon name="meter" size={15} /> {meters.length} registered {meters.length === 1 ? "meter" : "meters"}</span>
+              <span><Icon name="reading" size={15} /> {readings.length} recent readings</span>
+            </div>
+          </div>
+          <div className="quick-actions">
+            <span className="quick-actions-title">QUICK ACTIONS</span>
+            <button className="quick-action" onClick={() => { setPage("Readings"); setModal("reading"); }}>
+              <span className="quick-action-icon"><Icon name="reading" /></span>
+              <span><strong>Add a reading</strong><small>Record a meter update</small></span>
+              <Icon name="arrow" size={17} />
+            </button>
+            <button className="quick-action" onClick={() => { setPage("Bills"); setModal("bill"); }}>
+              <span className="quick-action-icon"><Icon name="bill" /></span>
+              <span><strong>Generate a bill</strong><small>Start a billing cycle</small></span>
+              <Icon name="arrow" size={17} />
+            </button>
+            <button className="quick-action" onClick={() => { setPage("Payments"); setModal("payment"); }}>
+              <span className="quick-action-icon"><Icon name="payment" /></span>
+              <span><strong>Record a payment</strong><small>Log a cash receipt</small></span>
+              <Icon name="arrow" size={17} />
+            </button>
+          </div>
+        </section>
         <div className="stats-grid">
           <Metric label="Customers" value={customers.length} detail={`${accounts.filter((a) => a.status === "active").length} active accounts`} icon="users" tone="blue" />
           <Metric label="Connected meters" value={meters.filter((meter) => meter.status === "active").length} detail={`${meters.length} meters total`} icon="meter" tone="cyan" />
@@ -267,19 +305,23 @@ function App() {
         </div>
         <div className="overview-grid">
           <section className="panel chart-panel">
-            <div className="panel-header"><div><span className="section-kicker">METER REGISTERS</span><h2>Latest readings</h2></div><button className="text-button" onClick={() => setPage("Readings")}>View all</button></div>
-            <div className="chart">
-              {latest.length ? latest.map((reading) => (
-                <div className="chart-column" key={reading.id} title={`${meterSerial(reading.meter_id)}: ${reading.reading_m3} m³`}>
-                  <span className="chart-value">{Number(reading.reading_m3).toFixed(1)}</span>
-                  <div className="chart-bar" style={{ height: `${Math.max(12, (Number(reading.reading_m3) / chartMax) * 118)}px` }} />
-                  <span className="chart-label">{meterSerial(reading.meter_id).replace("WM-", "")}</span>
+            <div className="panel-header"><div><span className="section-kicker">METER REGISTERS</span><h2>Register trend</h2></div><button className="text-button" onClick={() => setPage("Readings")}>All readings <Icon name="arrow" size={13} /></button></div>
+            {trend.length ? <>
+              <div className="chart-summary"><span className="meter-code">{meterSerial(latestMeterId)}</span><strong>{Number(readings[0].reading_m3).toFixed(2)} m³</strong><small>Latest register</small></div>
+              <div className="line-chart-wrap">
+                <svg className="line-chart" viewBox="0 0 640 144" preserveAspectRatio="none" role="img" aria-label={`Recent register trend for ${meterSerial(latestMeterId)}`}>
+                  {[34, 76, 118].map((y) => <line key={y} x1="20" x2="620" y1={y} y2={y} className="chart-gridline" />)}
+                  {points.length > 1 && <polyline points={points.map((point) => `${point.x},${point.y}`).join(" ")} className="chart-line" />}
+                  {points.map((point) => <circle key={point.reading.id} cx={point.x} cy={point.y} r="4" className="chart-point"><title>{`${Number(point.reading.reading_m3).toFixed(2)} m³`}</title></circle>)}
+                </svg>
+                <div className="chart-axis">
+                  {trend.map((reading) => <span key={reading.id}>{new Date(reading.recorded_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>)}
                 </div>
-              )) : <div className="chart-empty">No reading data yet</div>}
-            </div>
+              </div>
+            </> : <div className="chart-empty">No meter readings yet. Add one to start tracking activity.</div>}
           </section>
           <section className="panel activity-panel">
-            <div className="panel-header"><div><span className="section-kicker">ACTIVITY</span><h2>Recent bills</h2></div><button className="icon-button" onClick={refresh} aria-label="Refresh"><Icon name="refresh" /></button></div>
+            <div className="panel-header"><div><span className="section-kicker">BILLING ACTIVITY</span><h2>Recent bills</h2></div><button className="text-button" onClick={() => setPage("Bills")}>View all <Icon name="arrow" size={13} /></button></div>
             <div className="activity-list">
               {bills.slice(0, 5).map((bill) => (
                 <button className="activity-row" key={bill.id} onClick={() => setPage("Bills")}>
@@ -288,7 +330,7 @@ function App() {
                   <span className="activity-value"><strong>{money.format(outstandingFor(bill) || bill.amount)}</strong><Status value={bill.status} /></span>
                 </button>
               ))}
-              {bills.length === 0 && <div className="chart-empty">No bills generated yet</div>}
+              {bills.length === 0 && <div className="activity-empty"><span className="activity-empty-icon"><Icon name="bill" size={21} /></span><strong>No bills yet</strong><span>Generate a bill to see your latest billing activity here.</span><button className="text-button" onClick={() => { setPage("Bills"); setModal("bill"); }}>Generate first bill <Icon name="arrow" size={13} /></button></div>}
             </div>
           </section>
         </div>
@@ -344,7 +386,7 @@ function App() {
         <header className="topbar">
           <div><span className="page-kicker">Water management</span><h1>{page}</h1></div>
           <div className="top-actions">
-            <div className="search-box"><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${page.toLowerCase()}...`} /></div>
+            {page !== "Overview" && <div className="search-box"><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${page.toLowerCase()}...`} /></div>}
             {page !== "Overview" && <button className="primary-button" onClick={openAdd}><Icon name="plus" size={16} />{addLabel}</button>}
             <button className="icon-button top-refresh" onClick={refresh} aria-label="Refresh data"><Icon name="refresh" size={17} /></button>
           </div>
