@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 import os
 from datetime import datetime
 
@@ -16,6 +17,35 @@ from app.services.time_utils import to_utc_naive, utc_now
 logger = logging.getLogger(__name__)
 
 
+def parse_telemetry(topic: str, message_payload: bytes) -> tuple[str, float, datetime]:
+    topic_parts = topic.split("/")
+    if len(topic_parts) != 4:
+        raise ValueError("Unsupported MQTT topic")
+
+    canonical_topic = topic_parts[0:2] == ["dis", "meters"] and topic_parts[3] == "telemetry"
+    legacy_topic = topic_parts[0:2] == ["water", "meters"] and topic_parts[3] == "readings"
+    if not (canonical_topic or legacy_topic):
+        raise ValueError("Unsupported MQTT topic")
+
+    serial_number = topic_parts[2]
+    payload = json.loads(message_payload.decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Telemetry payload must be a JSON object")
+
+    if canonical_topic:
+        if payload["meter_id"] != serial_number:
+            raise ValueError("Payload meter_id does not match MQTT topic")
+        reading_m3 = float(payload["register_m3"])
+        recorded_at = datetime.fromisoformat(payload["ts"])
+    else:
+        reading_m3 = float(payload["reading_m3"])
+        recorded_at = datetime.fromisoformat(payload["recorded_at"]) if payload.get("recorded_at") else utc_now()
+
+    if not math.isfinite(reading_m3):
+        raise ValueError("Register value must be finite")
+    return serial_number, reading_m3, to_utc_naive(recorded_at)
+
+
 def start_consumer() -> mqtt.Client | None:
     host = os.getenv("MQTT_HOST")
     if not host:
@@ -28,17 +58,16 @@ def start_consumer() -> mqtt.Client | None:
         if reason_code != 0:
             logger.error("MQTT connection failed with result code %s", reason_code)
             return
-        mqtt_client.subscribe("water/meters/+/readings")
+        mqtt_client.subscribe([
+            ("dis/meters/+/telemetry", 1),
+            ("water/meters/+/readings", 1),
+        ])
         logger.info("Connected to MQTT broker at %s:%s", host, port)
 
     def on_message(_client, _userdata, message):
         try:
-            serial_number = message.topic.split("/")[2]
-            payload = json.loads(message.payload.decode("utf-8"))
-            reading_m3 = float(payload["reading_m3"])
-            recorded_at = datetime.fromisoformat(payload["recorded_at"]) if payload.get("recorded_at") else utc_now()
-            recorded_at = to_utc_naive(recorded_at)
-        except (ValueError, KeyError, IndexError, UnicodeDecodeError) as error:
+            serial_number, reading_m3, recorded_at = parse_telemetry(message.topic, message.payload)
+        except (ValueError, TypeError, KeyError, IndexError, UnicodeDecodeError) as error:
             logger.warning("Ignoring invalid MQTT reading on topic %s: %s", message.topic, error)
             return
 

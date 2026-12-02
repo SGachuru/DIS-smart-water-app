@@ -5,6 +5,7 @@ services:
       - "1883:1883"
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
     restart: unless-stopped
 
   backend:
@@ -19,7 +20,14 @@ services:
     volumes:
       - water-data:/data
     depends_on:
-      - mqtt
+      mqtt:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   frontend:
@@ -30,8 +38,27 @@ services:
     ports:
       - "5173:5173"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  simulator:
+    build:
+      context: ./simulator
+    command: ["python", "publish_readings.py", "--broker", "mqtt", "--api-url", "http://backend:8000", "--interval", "10"]
+    depends_on:
+      mqtt:
+        condition: service_started
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   water-data:
+  mosquitto-data:

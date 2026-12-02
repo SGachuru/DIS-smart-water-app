@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import SessionLocal, create_tables
 from app.mqtt.consumer import start_consumer
-from app.routers import accounts, bills, customers, meters, readings, tariffs
+from app.routers import accounts, bills, customers, meters, payments, readings, tariffs
 from app.services.seed import seed_demo_data
 
 logging.basicConfig(level=logging.INFO)
@@ -33,8 +33,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for api_router in (customers.router, accounts.router, meters.router, readings.router, tariffs.router, bills.router):
-    app.include_router(api_router, prefix="/api")
+for api_router in (
+    customers.router,
+    accounts.router,
+    meters.router,
+    readings.router,
+    tariffs.router,
+    bills.router,
+    payments.router,
+):
+    app.include_router(api_router, prefix="/api/v1")
+    app.include_router(api_router, prefix="/api", include_in_schema=False)
 
 
 @app.get("/health", tags=["system"])

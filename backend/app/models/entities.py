@@ -64,6 +64,11 @@ class Tariff(Base):
     rate_per_m3: Mapped[float] = mapped_column(Float, nullable=False)
     fixed_charge: Mapped[float] = mapped_column(Float, default=0, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    blocks: Mapped[list["TariffBlock"]] = relationship(
+        back_populates="tariff",
+        cascade="all, delete-orphan",
+        order_by="TariffBlock.position",
+    )
 
 
 class Bill(Base):
@@ -79,3 +84,41 @@ class Bill(Base):
     due_date: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="unpaid", nullable=False)
     account: Mapped[Account] = relationship(back_populates="bills")
+    payments: Mapped[list["Payment"]] = relationship(back_populates="bill")
+
+
+class TariffBlock(Base):
+    __tablename__ = "tariff_blocks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    tariff_id: Mapped[int] = mapped_column(ForeignKey("tariffs.id", ondelete="CASCADE"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    up_to_m3: Mapped[float | None] = mapped_column(Float)
+    rate_per_m3: Mapped[float] = mapped_column(Float, nullable=False)
+    tariff: Mapped[Tariff] = relationship(back_populates="blocks")
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    bill_id: Mapped[int] = mapped_column(ForeignKey("bills.id"), nullable=False)
+    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    channel: Mapped[str] = mapped_column(String(20), default="cash", nullable=False)
+    reference: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="received", nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    bill: Mapped[Bill] = relationship(back_populates="payments")
+
+
+class LedgerEntry(Base):
+    __tablename__ = "ledger_entries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), nullable=False)
+    payment_id: Mapped[int] = mapped_column(ForeignKey("payments.id"), unique=True, nullable=False)
+    entry_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    reference: Mapped[str] = mapped_column(String(120), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,8 +11,13 @@ router = APIRouter(prefix="/bills", tags=["bills"])
 
 
 @router.get("", response_model=list[BillRead])
-def list_bills(db: Session = Depends(get_db)):
-    return list(db.scalars(select(Bill).order_by(Bill.issued_at.desc(), Bill.id.desc())))
+def list_bills(
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    statement = select(Bill).order_by(Bill.issued_at.desc(), Bill.id.desc()).offset(offset).limit(limit)
+    return list(db.scalars(statement))
 
 
 @router.post("/generate", response_model=BillRead, status_code=status.HTTP_201_CREATED)

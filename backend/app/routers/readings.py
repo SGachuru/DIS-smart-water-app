@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,11 +12,17 @@ router = APIRouter(prefix="/readings", tags=["readings"])
 
 
 @router.get("", response_model=list[ReadingRead])
-def list_readings(db: Session = Depends(get_db)):
-    return list(db.scalars(select(Reading).order_by(Reading.recorded_at.desc(), Reading.id.desc()).limit(500)))
+def list_readings(
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    statement = select(Reading).order_by(Reading.recorded_at.desc(), Reading.id.desc()).offset(offset).limit(limit)
+    return list(db.scalars(statement))
 
 
-@router.post("", response_model=ReadingRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=ReadingRead, status_code=status.HTTP_201_CREATED, include_in_schema=False)
+@router.post("/manual", response_model=ReadingRead, status_code=status.HTTP_201_CREATED)
 def create_reading(payload: ReadingCreate, db: Session = Depends(get_db)):
     meter = db.get(Meter, payload.meter_id)
     if meter is None:

@@ -6,9 +6,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.models import Account, Base, Bill, Customer, Meter, Reading, Tariff
+from app.models import Account, Base, Bill, Customer, Meter, Reading, Tariff, TariffBlock
 from app.services.billing import generate_bill
 from app.services.mdm import record_reading
+from app.services.tariff_engine import calculate_charge
 
 
 @pytest.fixture
@@ -74,13 +75,50 @@ def test_requires_a_newer_reading_after_previous_bill(db: Session):
     assert error.value.detail == "A newer meter reading is required before billing"
 
 
-def test_rejects_out_of_order_reading(db: Session):
+def test_accepts_valid_late_reading_and_deduplicates(db: Session):
     _, meter = setup_account(db)
     latest = datetime.now(timezone.utc).replace(tzinfo=None)
-    db.add(Reading(meter_id=meter.id, reading_m3=20, recorded_at=latest))
+    db.add_all(
+        [
+            Reading(meter_id=meter.id, reading_m3=10, recorded_at=latest - timedelta(minutes=2)),
+            Reading(meter_id=meter.id, reading_m3=20, recorded_at=latest),
+        ]
+    )
+    db.commit()
+
+    recorded_at = latest - timedelta(minutes=1)
+    reading = record_reading(db, meter, 15, recorded_at, "mqtt")
+    duplicate = record_reading(db, meter, 15, recorded_at, "mqtt")
+    assert duplicate.id == reading.id
+
+
+def test_rejects_late_reading_that_breaks_register_order(db: Session):
+    _, meter = setup_account(db)
+    latest = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.add_all(
+        [
+            Reading(meter_id=meter.id, reading_m3=10, recorded_at=latest - timedelta(minutes=2)),
+            Reading(meter_id=meter.id, reading_m3=20, recorded_at=latest),
+        ]
+    )
     db.commit()
 
     with pytest.raises(HTTPException) as error:
-        record_reading(db, meter, 21, latest - timedelta(minutes=1), "manual")
+        record_reading(db, meter, 21, latest - timedelta(minutes=1), "mqtt")
 
-    assert error.value.detail == "Reading timestamp cannot be earlier than the latest reading"
+    assert error.value.detail == "Meter register cannot exceed a later reading"
+
+
+def test_calculates_progressive_tariff_blocks(db: Session):
+    tariff = Tariff(
+        name="Progressive",
+        rate_per_m3=0,
+        fixed_charge=5,
+        blocks=[
+            TariffBlock(position=0, up_to_m3=6, rate_per_m3=1),
+            TariffBlock(position=1, up_to_m3=20, rate_per_m3=2),
+            TariffBlock(position=2, up_to_m3=None, rate_per_m3=3),
+        ],
+    )
+
+    assert calculate_charge(25, tariff) == 54
