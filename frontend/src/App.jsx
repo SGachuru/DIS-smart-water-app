@@ -1,62 +1,105 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 const API = "/api";
 const money = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });
 
-async function request(path, options) {
+async function request(path, options = {}) {
   const response = await fetch(`${API}${path}`, {
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.detail || `Request failed (${response.status})`);
   }
+  if (response.status === 204) return null;
   return response.json();
 }
 
+function Icon({ name, size = 18 }) {
+  const paths = {
+    grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+    account: "M20 21V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16M8 7h8M8 11h8M8 15h5M3 21h18",
+    meter: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2",
+    reading: "M4 19V5M4 19h16M8 15l3-3 3 2 5-7",
+    tariff: "M4 7h16M4 12h16M4 17h16M7 7v10M17 7v10",
+    bill: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6",
+    plus: "M12 5v14M5 12h14",
+    search: "M21 21l-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
+    refresh: "M20 6v5h-5M4 18v-5h5M18.5 9A7 7 0 0 0 6 6.5L4 11M5.5 15A7 7 0 0 0 18 17.5l2-4.5",
+    close: "M18 6 6 18M6 6l12 12",
+    check: "M20 6 9 17l-5-5",
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]?.split("M").filter(Boolean).map((part, index) => <path d={`M${part}`} key={index} />)}
+    </svg>
+  );
+}
+
 function App() {
+  const [page, setPage] = useState("Overview");
   const [customers, setCustomers] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [meters, setMeters] = useState([]);
   const [readings, setReadings] = useState([]);
+  const [tariffs, setTariffs] = useState([]);
   const [bills, setBills] = useState([]);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [modal, setModal] = useState(null);
 
   const refresh = useCallback(async () => {
     setError("");
     try {
-      const [customerData, accountData, meterData, readingData, billData] = await Promise.all([
-        request("/customers"),
-        request("/accounts"),
-        request("/meters"),
-        request("/readings"),
-        request("/bills"),
+      const [customerData, accountData, meterData, readingData, tariffData, billData] = await Promise.all([
+        request("/customers"), request("/accounts"), request("/meters"), request("/readings"), request("/tariffs"), request("/bills"),
       ]);
-      setCustomers(customerData);
-      setAccounts(accountData);
-      setMeters(meterData);
-      setReadings(readingData);
-      setBills(billData);
+      setCustomers(customerData); setAccounts(accountData); setMeters(meterData);
+      setReadings(readingData); setTariffs(tariffData); setBills(billData);
     } catch (err) {
       setError(err.message);
     }
   }, []);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  useEffect(() => { refresh(); }, [refresh]);
 
-  async function generateBill(accountId) {
-    setBusy(true);
-    setError("");
+  const customerName = useCallback((accountId) => {
+    const account = accounts.find((item) => item.id === accountId);
+    return customers.find((item) => item.id === account?.customer_id)?.full_name || `Account ${accountId}`;
+  }, [accounts, customers]);
+
+  const accountNumber = (accountId) => accounts.find((item) => item.id === accountId)?.account_number || `#${accountId}`;
+  const meterSerial = (meterId) => meters.find((item) => item.id === meterId)?.serial_number || `Meter ${meterId}`;
+  const totalUsage = readings.reduce((sum, item) => sum + (Number(item.reading_m3) || 0), 0);
+  const unpaid = bills.filter((bill) => bill.status !== "paid");
+  const outstanding = unpaid.reduce((sum, bill) => sum + Number(bill.amount || 0), 0);
+
+  const nav = [
+    ["Overview", "grid"], ["Customers", "users"], ["Accounts", "account"],
+    ["Meters", "meter"], ["Readings", "reading"], ["Tariffs", "tariff"], ["Bills", "bill"],
+  ];
+
+  async function saveRecord(event) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    const form = new FormData(event.currentTarget);
+    const values = Object.fromEntries(form.entries());
+    const numericKeys = ["customer_id", "account_id", "meter_id", "reading_m3", "rate_per_m3", "fixed_charge", "due_days"];
+    numericKeys.forEach((key) => { if (values[key] !== undefined && values[key] !== "") values[key] = Number(values[key]); });
     try {
-      await request("/bills/generate", {
-        method: "POST",
-        body: JSON.stringify({ account_id: Number(accountId) }),
-      });
+      if (modal === "customer") await request("/customers", { method: "POST", body: JSON.stringify(values) });
+      if (modal === "account") await request("/accounts", { method: "POST", body: JSON.stringify(values) });
+      if (modal === "meter") await request("/meters", { method: "POST", body: JSON.stringify(values) });
+      if (modal === "reading") await request("/readings", { method: "POST", body: JSON.stringify(values) });
+      if (modal === "tariff") await request("/tariffs", { method: "POST", body: JSON.stringify(values) });
+      if (modal === "bill") await request("/bills/generate", { method: "POST", body: JSON.stringify(values) });
       await refresh();
+      setModal(null);
+      setNotice(modal === "bill" ? "Bill generated successfully" : "Record created successfully");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -64,88 +107,166 @@ function App() {
     }
   }
 
-  const customerName = (accountId) => {
-    const account = accounts.find((item) => item.id === accountId);
-    return customers.find((item) => item.id === account?.customer_id)?.full_name || `Account ${accountId}`;
+  const filtered = (rows) => {
+    const term = query.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter((row) => Object.values(row).some((value) => String(value ?? "").toLowerCase().includes(term)));
   };
+
+  const modalTitles = { customer: "New customer", account: "New account", meter: "Register meter", reading: "Add reading", tariff: "Create tariff", bill: "Generate bill" };
+  const addLabel = page === "Bills" ? "Generate bill" : page === "Meters" ? "Add meter" : `Add ${page.slice(0, -1).toLowerCase()}`;
+
+  function openAdd() {
+    const map = { Customers: "customer", Accounts: "account", Meters: "meter", Readings: "reading", Tariffs: "tariff", Bills: "bill" };
+    setModal(map[page]);
+  }
+
+  function Status({ value }) {
+    return <span className={`status status-${String(value).toLowerCase()}`}><span />{value}</span>;
+  }
+
+  function Table({ columns, rows, renderRow }) {
+    const visibleRows = filtered(rows);
+    return (
+      <div className="table-card">
+        <div className="table-scroll">
+          <table>
+            <thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}</tr></thead>
+            <tbody>{visibleRows.map((row) => renderRow(row))}</tbody>
+          </table>
+        </div>
+        {visibleRows.length === 0 && <div className="empty-state"><div className="empty-icon"><Icon name="search" /></div><strong>No records found</strong><span>Try a different search or add a new record.</span></div>}
+      </div>
+    );
+  }
+
+  const date = (value) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
+  const shortDate = (value) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)) : "—";
+
+  function Overview() {
+    const latest = readings.slice(0, 8);
+    const chartMax = Math.max(...latest.map((item) => Number(item.reading_m3) || 0), 1);
+    return (
+      <>
+        <div className="stats-grid">
+          <Metric label="Customers" value={customers.length} detail={`${accounts.filter((a) => a.status === "active").length} active accounts`} icon="users" tone="blue" />
+          <Metric label="Connected meters" value={meters.filter((meter) => meter.status === "active").length} detail={`${meters.length} meters total`} icon="meter" tone="cyan" />
+          <Metric label="Meter readings" value={readings.length} detail={`${totalUsage.toFixed(1)} m³ cumulative`} icon="reading" tone="violet" />
+          <Metric label="Outstanding" value={money.format(outstanding)} detail={`${unpaid.length} unpaid bills`} icon="bill" tone="amber" />
+        </div>
+        <div className="overview-grid">
+          <section className="panel chart-panel">
+            <div className="panel-header"><div><span className="section-kicker">USAGE</span><h2>Latest readings</h2></div><button className="text-button" onClick={() => setPage("Readings")}>View all</button></div>
+            <div className="chart">
+              {latest.length ? latest.map((reading) => (
+                <div className="chart-column" key={reading.id} title={`${meterSerial(reading.meter_id)}: ${reading.reading_m3} m³`}>
+                  <span className="chart-value">{Number(reading.reading_m3).toFixed(1)}</span>
+                  <div className="chart-bar" style={{ height: `${Math.max(12, (Number(reading.reading_m3) / chartMax) * 118)}px` }} />
+                  <span className="chart-label">{meterSerial(reading.meter_id).replace("WM-", "")}</span>
+                </div>
+              )) : <div className="chart-empty">No reading data yet</div>}
+            </div>
+          </section>
+          <section className="panel activity-panel">
+            <div className="panel-header"><div><span className="section-kicker">ACTIVITY</span><h2>Recent bills</h2></div><button className="icon-button" onClick={refresh} aria-label="Refresh"><Icon name="refresh" /></button></div>
+            <div className="activity-list">
+              {bills.slice(0, 5).map((bill) => (
+                <button className="activity-row" key={bill.id} onClick={() => setPage("Bills")}>
+                  <span className="activity-avatar">{customerName(bill.account_id).charAt(0).toUpperCase()}</span>
+                  <span className="activity-main"><strong>{customerName(bill.account_id)}</strong><small>{accountNumber(bill.account_id)} · {bill.usage_m3.toFixed(2)} m³</small></span>
+                  <span className="activity-value"><strong>{money.format(bill.amount)}</strong><Status value={bill.status} /></span>
+                </button>
+              ))}
+              {bills.length === 0 && <div className="chart-empty">No bills generated yet</div>}
+            </div>
+          </section>
+        </div>
+      </>
+    );
+  }
+
+  function Metric({ label, value, detail, icon, tone }) {
+    return <article className="metric-card"><div className={`metric-icon ${tone}`}><Icon name={icon} size={20} /></div><div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>;
+  }
+
+  function PageContent() {
+    if (page === "Overview") return <Overview />;
+    if (page === "Customers") return <Table columns={["ID", "Customer", "Email", "Phone"]} rows={customers} renderRow={(row) => <tr key={row.id}><td className="muted">#{row.id}</td><td><div className="primary-cell"><span className="avatar">{row.full_name.charAt(0)}</span><strong>{row.full_name}</strong></div></td><td>{row.email || "—"}</td><td>{row.phone || "—"}</td></tr>} />;
+    if (page === "Accounts") return <Table columns={["Account", "Customer", "Status"]} rows={accounts} renderRow={(row) => <tr key={row.id}><td><strong className="account-code">{row.account_number}</strong></td><td>{customerName(row.id)}</td><td><Status value={row.status} /></td></tr>} />;
+    if (page === "Meters") return <Table columns={["Serial number", "Account", "Status"]} rows={meters} renderRow={(row) => <tr key={row.id}><td><strong className="meter-code">{row.serial_number}</strong></td><td>{accountNumber(row.account_id)} · {customerName(row.account_id)}</td><td><Status value={row.status} /></td></tr>} />;
+    if (page === "Readings") return <Table columns={["Meter", "Customer", "Reading", "Source", "Recorded"]} rows={readings} renderRow={(row) => <tr key={row.id}><td><strong className="meter-code">{meterSerial(row.meter_id)}</strong></td><td>{customerName(meters.find((meter) => meter.id === row.meter_id)?.account_id)}</td><td><strong>{Number(row.reading_m3).toFixed(2)} m³</strong></td><td><span className="source-pill">{row.source}</span></td><td className="muted">{date(row.recorded_at)}</td></tr>} />;
+    if (page === "Tariffs") return <Table columns={["Tariff", "Rate", "Fixed charge", "Status"]} rows={tariffs} renderRow={(row) => <tr key={row.id}><td><strong>{row.name}</strong></td><td>{money.format(row.rate_per_m3)} <span className="muted">/ m³</span></td><td>{money.format(row.fixed_charge)}</td><td><Status value={row.status} /></td></tr>} />;
+    return <Table columns={["Invoice", "Customer", "Usage", "Amount", "Issued", "Due", "Status"]} rows={bills} renderRow={(row) => <tr key={row.id}><td><strong>INV-{String(row.id).padStart(5, "0")}</strong></td><td>{customerName(row.account_id)}</td><td>{Number(row.usage_m3).toFixed(2)} m³</td><td><strong>{money.format(row.amount)}</strong></td><td className="muted">{shortDate(row.issued_at)}</td><td className="muted">{shortDate(row.due_date)}</td><td><Status value={row.status} /></td></tr>} />;
+  }
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand-mark">W</div>
-        <div className="brand-name">DIS <span>Water</span></div>
-        <div className="nav-label">WORKSPACE</div>
-        <a className="nav-item active" href="#overview"><span>▦</span> Overview</a>
-        <a className="nav-item" href="#meters"><span>◉</span> Meters</a>
-        <a className="nav-item" href="#billing"><span>▤</span> Billing</a>
-        <div className="sidebar-bottom">
-          <div className="online-dot" /> System operational
-        </div>
+        <button className="brand" onClick={() => setPage("Overview")} aria-label="DIS Water home">
+          <span className="brand-icon">D</span><span><strong>DIS</strong> <em>Water</em></span>
+        </button>
+        <nav>
+          <span className="nav-label">Management</span>
+          {nav.map(([label, icon]) => <button key={label} className={`nav-item ${page === label ? "active" : ""}`} onClick={() => { setPage(label); setQuery(""); }}><Icon name={icon} /><span>{label}</span></button>)}
+        </nav>
+        <div className="system-status"><span className="live-dot" /><div><strong>System operational</strong><small>All services running</small></div></div>
       </aside>
 
-      <main className="main-content" id="overview">
+      <main className="main">
         <header className="topbar">
-          <div><p className="eyebrow">WATER MANAGEMENT</p><h1>Overview</h1></div>
-          <button className="refresh-button" onClick={refresh} aria-label="Refresh dashboard">↻ <span>Refresh</span></button>
+          <div><span className="page-kicker">Water management</span><h1>{page}</h1></div>
+          <div className="top-actions">
+            <div className="search-box"><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${page.toLowerCase()}...`} /></div>
+            {page !== "Overview" && <button className="primary-button" onClick={openAdd}><Icon name="plus" size={16} />{addLabel}</button>}
+            <button className="icon-button top-refresh" onClick={refresh} aria-label="Refresh data"><Icon name="refresh" size={17} /></button>
+          </div>
         </header>
 
-        {error && <div className="alert" role="alert">{error}</div>}
-
-        <section className="stats-grid" aria-label="Summary">
-          <article className="stat-card"><div className="stat-icon blue">♙</div><div><p>Customers</p><strong>{customers.length}</strong></div><small>Registered accounts</small></article>
-          <article className="stat-card"><div className="stat-icon aqua">◉</div><div><p>Active meters</p><strong>{meters.filter((meter) => meter.status === "active").length}</strong></div><small>Connected devices</small></article>
-          <article className="stat-card"><div className="stat-icon orange">◷</div><div><p>Recent readings</p><strong>{readings.length}</strong></div><small>Latest 500 records</small></article>
-          <article className="stat-card"><div className="stat-icon purple">▤</div><div><p>Outstanding bills</p><strong>{bills.filter((bill) => bill.status === "unpaid").length}</strong></div><small>Awaiting payment</small></article>
-        </section>
-
-        <section className="content-grid">
-          <article className="panel" id="meters">
-            <div className="panel-heading"><div><p className="eyebrow">DEVICE NETWORK</p><h2>Meter readings</h2></div><span className="count-pill">{readings.length} records</span></div>
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th>Meter</th><th>Customer</th><th>Reading</th><th>Received</th></tr></thead>
-                <tbody>
-                  {readings.slice(0, 7).map((reading) => {
-                    const meter = meters.find((item) => item.id === reading.meter_id);
-                    return <tr key={reading.id}><td><span className="meter-code">{meter?.serial_number || `#${reading.meter_id}`}</span></td><td>{customerName(meter?.account_id)}</td><td className="reading-value">{reading.reading_m3.toFixed(2)} <span>m³</span></td><td>{new Date(reading.recorded_at).toLocaleString()}</td></tr>;
-                  })}
-                  {readings.length === 0 && <tr><td className="empty-row" colSpan="4">No readings received yet.</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          </article>
-
-          <article className="panel billing-panel" id="billing">
-            <div className="panel-heading"><div><p className="eyebrow">REVENUE</p><h2>Recent bills</h2></div><span className="count-pill">{bills.length} total</span></div>
-            <div className="bill-list">
-              {bills.slice(0, 5).map((bill) => (
-                <div className="bill-row" key={bill.id}>
-                  <div className="bill-avatar">{customerName(bill.account_id).charAt(0)}</div>
-                  <div className="bill-info"><strong>{customerName(bill.account_id)}</strong><small>{bill.usage_m3.toFixed(1)} m³ · {new Date(bill.issued_at).toLocaleDateString()}</small></div>
-                  <div className="bill-amount">{money.format(bill.amount)}<small className={`status ${bill.status}`}>{bill.status}</small></div>
-                </div>
-              ))}
-              {bills.length === 0 && <p className="empty-row">No bills generated yet.</p>}
-            </div>
-          </article>
-        </section>
-
-        <section className="panel generate-panel">
-          <div className="panel-heading"><div><p className="eyebrow">BILLING ACTION</p><h2>Generate a bill</h2><p className="panel-help">Calculates consumption since the previous bill using the active tariff.</p></div></div>
-          <div className="generate-controls">
-            <select id="account-select" defaultValue="" aria-label="Choose account">
-              <option value="" disabled>Select an account</option>
-              {accounts.map((account) => <option value={account.id} key={account.id}>{account.account_number} · {customerName(account.id)}</option>)}
-            </select>
-            <button disabled={busy || accounts.length === 0} onClick={() => {
-              const accountId = document.getElementById("account-select").value;
-              if (accountId) generateBill(accountId);
-            }}>{busy ? "Working…" : "Generate bill"} <span>→</span></button>
-          </div>
-          <p className="hint">A first bill needs two readings. Send another reading using the simulator or the API.</p>
-        </section>
-        <footer>DIS Smart Water <span>·</span> Metering &amp; billing platform</footer>
+        {error && <div className="alert error"><span>{error}</span><button onClick={() => setError("")}><Icon name="close" size={16} /></button></div>}
+        {notice && <div className="alert success"><Icon name="check" size={17} /><span>{notice}</span><button onClick={() => setNotice("")}><Icon name="close" size={16} /></button></div>}
+        <PageContent />
       </main>
+
+      {modal && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}>
+          <form className="modal" onSubmit={saveRecord}>
+            <div className="modal-header"><div><span className="section-kicker">Create record</span><h2>{modalTitles[modal]}</h2></div><button type="button" className="icon-button" onClick={() => setModal(null)}><Icon name="close" /></button></div>
+            <div className="form-grid">
+              {modal === "customer" && <>
+                <label className="field full"><span>Full name</span><input name="full_name" required placeholder="e.g. Alex Morgan" /></label>
+                <label className="field"><span>Email</span><input name="email" type="email" placeholder="alex@example.com" /></label>
+                <label className="field"><span>Phone</span><input name="phone" placeholder="+1 555 000 000" /></label>
+              </>}
+              {modal === "account" && <>
+                <label className="field full"><span>Account number</span><input name="account_number" required placeholder="ACC-1001" /></label>
+                <label className="field full"><span>Customer</span><select name="customer_id" required><option value="">Select customer</option>{customers.map((customer) => <option value={customer.id} key={customer.id}>{customer.full_name}</option>)}</select></label>
+                <label className="field full"><span>Status</span><select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+              </>}
+              {modal === "meter" && <>
+                <label className="field full"><span>Serial number</span><input name="serial_number" required placeholder="WM-1001" /></label>
+                <label className="field full"><span>Account</span><select name="account_id" required><option value="">Select account</option>{accounts.map((account) => <option value={account.id} key={account.id}>{account.account_number} · {customerName(account.id)}</option>)}</select></label>
+                <label className="field full"><span>Status</span><select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+              </>}
+              {modal === "reading" && <>
+                <label className="field full"><span>Meter</span><select name="meter_id" required><option value="">Select meter</option>{meters.map((meter) => <option value={meter.id} key={meter.id}>{meter.serial_number}</option>)}</select></label>
+                <label className="field"><span>Reading (m³)</span><input name="reading_m3" type="number" min="0" step="0.01" required placeholder="0.00" /></label>
+                <label className="field"><span>Source</span><select name="source"><option value="manual">Manual</option><option value="mqtt">MQTT</option><option value="import">Import</option></select></label>
+              </>}
+              {modal === "tariff" && <>
+                <label className="field full"><span>Tariff name</span><input name="name" required placeholder="Standard residential" /></label>
+                <label className="field"><span>Rate per m³</span><input name="rate_per_m3" type="number" min="0" step="0.01" required placeholder="0.00" /></label>
+                <label className="field"><span>Fixed charge</span><input name="fixed_charge" type="number" min="0" step="0.01" defaultValue="0" /></label>
+                <label className="field full"><span>Status</span><select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+              </>}
+              {modal === "bill" && <>
+                <label className="field full"><span>Account</span><select name="account_id" required><option value="">Select account</option>{accounts.map((account) => <option value={account.id} key={account.id}>{account.account_number} · {customerName(account.id)}</option>)}</select></label>
+                <label className="field full"><span>Payment due in</span><select name="due_days" defaultValue="14"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option></select></label>
+              </>}
+            </div>
+            <div className="modal-footer"><button type="button" className="secondary-button" onClick={() => setModal(null)}>Cancel</button><button className="primary-button" disabled={busy}>{busy ? "Saving..." : modal === "bill" ? "Generate bill" : "Create record"}</button></div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
