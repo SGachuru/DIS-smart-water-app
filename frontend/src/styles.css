@@ -392,3 +392,208 @@ tbody tr:hover { background: #fbfdfe; }
   .landing-choices { grid-template-columns: 1fr; gap: 12px; }
   .landing-choice { min-height: 220px; padding: 21px; }
 }
+
+.customer-auth-page { min-height: 100vh; display: flex; flex-direction: column; background: #f4f7f8; color: #19364a; }
+.customer-public-header { width: min(1200px, calc(100% - 48px)); height: 78px; display: flex; align-items: center; margin: 0 auto; }
+.customer-logo { display: flex; align-items: center; gap: 10px; }
+.customer-logo-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #fff; background: linear-gradient(145deg, #1ba5a0, #13777f); box-shadow: 0 6px 15px rgba(19,119,127,.2); }
+.customer-logo-type { display: flex; flex-direction: column; gap: 1px; }
+.customer-logo-type strong { color: #18364a; font: 800 17px "Manrope", sans-serif; letter-spacing: -.04em; }
+.customer-logo-type > span { color: #82939e; font-size: 7px; font-weight: 800; letter-spacing: .15em; }
+.customer-public-label { margin-left: auto; color: #84949f; font-size: 9px; font-weight: 800; letter-spacing: .14em; }
+.customer-auth-layout { width: min(1100px, calc(100% - 48px)); min-height: 620px; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; margin: 0 auto 34px; border: 1px solid #e7edef; border-radius: 23px; background: #fff; box-shadow: 0 20px 60px rgba(29,55,72,.09); }
+.customer-auth-story { position: relative; display: flex; min-height: 620px; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 56px 54px 27px; color: #fff; background: radial-gradient(ellipse at 82% 86%, rgba(52,204,192,.35), transparent 35%), linear-gradient(145deg, #102d42 0%, #124b5c 57%, #167a7e 100%); }
+.customer-auth-story::before { position: absolute; top: -150px; right: -120px; width: 440px; height: 440px; border: 1px solid rgba(222,255,255,.1); border-radius: 50%; box-shadow: 0 0 0 34px rgba(222,255,255,.025), 0 0 0 78px rgba(222,255,255,.02); content: ""; }
+.customer-story-content, .customer-story-foot { position: relative; z-index: 1; }
+.customer-overline { display: inline-flex; align-items: center; gap: 8px; color: #9bdcd5; font-size: 9px; font-weight: 800; letter-spacing: .15em; }
+.customer-overline > span:first-child { width: 7px; height: 7px; border-radius: 50%; background: #55d4be; box-shadow: 0 0 0 4px rgba(85,212,190,.13); }
+.customer-auth-story h1 { margin: 22px 0 12px; color: #fff; font: 800 clamp(31px, 4vw, 43px)/1.13 "Manrope", sans-serif; letter-spacing: -.055em; }
+.customer-auth-story p { max-width: 355px; margin: 0; color: #c1d9df; font-size: 13px; line-height: 1.75; }
+.customer-story-points { display: flex; flex-direction: column; gap: 12px; margin-top: 29px; }
+.customer-story-points span { display: flex; align-items: center; gap: 10px; color: #e0f0ef; font-size: 11px; }
+.customer-story-points svg { color: #81d8ce; }
+.customer-story-foot { display: flex; align-items: center; gap: 8px; color: #afcbd0; font-size: 9px; }
+.customer-story-foot svg { color: #80d8cf; }
+.customer-water-art { position: absolute; right: 40px; bottom: 60px; width: 250px; height: 210px; opacity: .78; }
+.customer-water-orbit { position: absolute; left: 50%; top: 50%; border: 1px solid rgba(193,250,242,.21); border-radius: 50%; transform: translate(-50%,-50%); }
+.orbit-one { width: 105px; height: 105px; }.orbit-two { width: 165px; height: 165px; }.orbit-three { width: 225px; height: 225px; }
+.customer-water-drop { position: absolute; left: 50%; top: 50%; display: grid; width: 64px; height: 64px; place-items: center; border: 1px solid rgba(255,255,255,.27); border-radius: 21px; color: #c6fff4; background: linear-gradient(145deg, rgba(255,255,255,.2), rgba(91,211,198,.15)); box-shadow: 0 10px 40px rgba(34,213,192,.12); transform: translate(-50%,-50%) rotate(-8deg); }
+.customer-auth-panel { display: flex; flex-direction: column; justify-content: center; padding: 42px clamp(28px, 5vw, 64px) 25px; }
+.customer-auth-card { width: 100%; max-width: 390px; margin: auto; }
+.customer-auth-heading { display: flex; align-items: center; gap: 10px; }
+.customer-auth-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; color: #178b8c; background: #e9f6f4; }
+.customer-auth-kicker { color: #7b8e9b; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
+.customer-auth-card h2 { margin: 22px 0 7px; color: #18364a; font: 800 25px "Manrope", sans-serif; letter-spacing: -.045em; }
+.customer-auth-card > p { margin: 0; color: #7d8f9b; font-size: 11px; line-height: 1.65; }
+.customer-auth-form { display: flex; flex-direction: column; gap: 15px; margin-top: 25px; }
+.customer-input-field { display: flex; flex-direction: column; gap: 7px; }
+.customer-input-field > span { color: #4b6575; font-size: 10px; font-weight: 700; }
+.customer-input-field input { width: 100%; height: 45px; border: 1px solid #dfe8ec; border-radius: 9px; outline: 0; padding: 0 12px; color: #274458; background: #fff; font-size: 12px; transition: border-color .16s ease, box-shadow .16s ease; }
+.customer-input-field input::placeholder { color: #a7b3bb; }
+.customer-input-field input:focus { border-color: #54aaa8; box-shadow: 0 0 0 3px rgba(37,174,177,.1); }
+.customer-input-hint { margin-top: -7px; color: #8c9ca6; font-size: 9px; }
+.customer-submit-button { width: 100%; height: 46px; display: flex; align-items: center; justify-content: center; gap: 9px; margin-top: 3px; border: 0; border-radius: 9px; color: #fff; background: linear-gradient(120deg, #168c8e, #136d77); box-shadow: 0 7px 16px rgba(22,135,141,.2); font-size: 11px; font-weight: 700; transition: transform .16s ease, box-shadow .16s ease; }
+.customer-submit-button:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(22,135,141,.25); }
+.customer-submit-button:disabled { opacity: .65; cursor: wait; transform: none; }
+.customer-auth-switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 21px; color: #8999a3; font-size: 10px; }
+.customer-auth-switch button { padding: 0; border: 0; color: #147d81; background: transparent; font-size: inherit; font-weight: 700; }
+.customer-auth-switch button:hover { text-decoration: underline; }
+.customer-auth-security { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 27px; padding-top: 16px; border-top: 1px solid #edf1f3; color: #8c9ba5; font-size: 9px; }
+.customer-auth-security svg { color: #56a29d; }
+.customer-auth-copyright { color: #a0adb5; font-size: 9px; text-align: center; }
+.customer-auth-copyright span { padding: 0 5px; }
+.customer-form-error { margin-top: 15px; padding: 10px 12px; border: 1px solid #f4d0ca; border-radius: 8px; color: #a84a40; background: #fff5f2; font-size: 10px; line-height: 1.5; }
+
+.customer-dashboard-shell { min-height: 100vh; color: #1b384b; background: #f5f8f9; }
+.customer-dashboard-header { position: sticky; top: 0; z-index: 5; height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 max(calc((100vw - 1180px) / 2), 28px); border-bottom: 1px solid #e8eef0; background: rgba(255,255,255,.94); backdrop-filter: blur(12px); }
+.customer-dashboard-tools { display: flex; align-items: center; gap: 12px; }
+.customer-header-account { display: flex; align-items: center; gap: 7px; margin-right: 7px; color: #6d8491; font-size: 10px; }
+.customer-online-dot { width: 7px; height: 7px; display: inline-block; flex: 0 0 auto; border-radius: 50%; background: #44b78f; box-shadow: 0 0 0 3px rgba(68,183,143,.12); }
+.customer-icon-button { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #e2e9ec; border-radius: 9px; color: #708491; background: #fff; }
+.customer-icon-button:hover { color: #16878d; border-color: #b9d8da; }
+.customer-icon-button:disabled { opacity: .55; cursor: wait; }
+.customer-signout { height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; border: 1px solid #e2e9ec; border-radius: 9px; color: #617887; background: #fff; font-size: 10px; font-weight: 700; }
+.customer-signout:hover { color: #147d81; border-color: #b9d8da; }
+.customer-dashboard-main { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 34px 0 28px; }
+.customer-page-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+.dark-overline { color: #16878d; }
+.customer-intro-divider { margin: 0 2px; color: #b1bfc5; }
+.customer-page-intro h1 { margin: 7px 0 4px; color: #18364a; font: 800 27px "Manrope", sans-serif; letter-spacing: -.045em; }
+.customer-page-intro p { margin: 0; color: #81939e; font-size: 11px; }
+.customer-today { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid #e4ebee; border-radius: 8px; color: #7b8e99; background: #fff; font-size: 9px; }
+.customer-welcome-panel { position: relative; min-height: 220px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; overflow: hidden; margin-bottom: 16px; border-radius: 17px; color: #fff; background: radial-gradient(ellipse at 18% 110%, rgba(54,199,190,.23), transparent 40%), linear-gradient(112deg, #14344b, #165364 62%, #167a7e); box-shadow: 0 12px 30px rgba(20,65,81,.1); }
+.customer-welcome-panel::after { position: absolute; right: 24%; bottom: -180px; width: 400px; height: 300px; border: 1px solid rgba(255,255,255,.08); border-radius: 50%; box-shadow: 0 0 0 32px rgba(255,255,255,.025), 0 0 0 68px rgba(255,255,255,.018); content: ""; }
+.customer-welcome-copy { position: relative; z-index: 1; align-self: center; padding: 27px 35px; }
+.customer-welcome-eyebrow { display: flex; align-items: center; gap: 7px; color: #9cdbd6; font-size: 8px; font-weight: 800; letter-spacing: .14em; }
+.customer-welcome-copy h2 { margin: 11px 0 6px; color: #fff; font: 800 25px/1.2 "Manrope", sans-serif; letter-spacing: -.04em; }
+.customer-welcome-copy p { margin: 0; color: #c1d6dc; font-size: 10px; line-height: 1.6; }
+.customer-welcome-meta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; color: #d3e6e8; font-size: 9px; }
+.customer-welcome-meta > span { display: flex; align-items: center; gap: 7px; }
+.customer-welcome-meta .customer-online-dot { width: 6px; height: 6px; box-shadow: none; }
+.customer-welcome-visual { position: relative; z-index: 1; min-height: 220px; overflow: hidden; }
+.customer-visual-ring { position: absolute; top: 50%; left: 52%; border: 1px solid rgba(212,255,248,.15); border-radius: 50%; transform: translate(-50%,-50%); }
+.ring-a { width: 150px; height: 150px; }.ring-b { width: 220px; height: 220px; }
+.customer-visual-card { position: absolute; top: 50%; left: 48%; z-index: 2; width: 170px; display: flex; flex-direction: column; gap: 6px; padding: 15px; border: 1px solid rgba(255,255,255,.24); border-radius: 12px; background: rgba(255,255,255,.12); box-shadow: 0 12px 26px rgba(4,30,44,.12); backdrop-filter: blur(8px); transform: translate(-50%,-50%) rotate(2deg); }
+.customer-visual-card > span { color: #c1d9de; font-size: 8px; }
+.customer-visual-card > strong { color: #fff; font: 800 20px "Manrope", sans-serif; }
+.customer-visual-card > small { color: #b9d6d9; font-size: 8px; }
+.customer-visual-drop { position: absolute; top: 20%; right: 18%; color: #81dcd0; opacity: .72; }
+.customer-metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-bottom: 16px; }
+.customer-metric-card { min-height: 117px; display: grid; grid-template-columns: 38px 1fr; grid-template-rows: auto auto auto; align-content: center; column-gap: 12px; padding: 17px; border: 1px solid #e7edef; border-radius: 13px; background: #fff; box-shadow: 0 4px 15px rgba(29,55,72,.035); }
+.customer-metric-icon { width: 37px; height: 37px; grid-row: 1 / 4; display: grid; place-items: center; border-radius: 11px; }
+.balance-icon { color: #167f83; background: #e8f5f3; }.service-icon { color: #647ac0; background: #eef1fb; }.reading-icon { color: #399c8b; background: #e9f6f0; }
+.customer-metric-label { align-self: end; color: #81939e; font-size: 9px; }
+.customer-metric-card > strong { margin-top: 3px; color: #1b384b; font: 800 19px "Manrope", sans-serif; letter-spacing: -.03em; }
+.customer-metric-card > small { margin-top: 3px; color: #9aa8b0; font-size: 8px; }
+.customer-content-section { min-width: 0; margin-bottom: 15px; padding: 19px 20px; border: 1px solid #e6edef; border-radius: 13px; background: #fff; box-shadow: 0 4px 15px rgba(29,55,72,.035); }
+.customer-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.customer-section-eyebrow { color: #16878d; font-size: 8px; font-weight: 800; letter-spacing: .14em; }
+.customer-section-heading h2 { margin: 4px 0 0; color: #1b384b; font: 800 15px "Manrope", sans-serif; letter-spacing: -.02em; }
+.customer-section-count { padding: 5px 8px; border-radius: 20px; color: #758b97; background: #f2f6f7; font-size: 8px; }
+.customer-account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 11px; }
+.customer-account-card { padding: 16px; border: 1px solid #e8eef0; border-radius: 11px; background: linear-gradient(145deg, #fff, #fbfdfd); }
+.customer-account-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+.customer-account-icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 9px; color: #16878d; background: #eaf6f4; }
+.customer-account-status { display: inline-flex; align-items: center; gap: 5px; color: #82939d; font-size: 8px; text-transform: capitalize; }
+.customer-account-status i, .customer-bill-status i { width: 6px; height: 6px; display: inline-block; border-radius: 50%; background: #a2afb6; }
+.customer-account-status.is-active { color: #43856e; }.customer-account-status.is-active i { background: #4fb68d; }.customer-account-status.is-inactive { color: #a27167; }
+.customer-account-label { color: #91a0a9; font-size: 7px; font-weight: 800; letter-spacing: .12em; }
+.customer-account-number { display: block; margin-top: 4px; color: #1c3d50; font: 800 15px "Manrope", sans-serif; }
+.customer-account-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; padding: 12px 0; border-top: 1px solid #eef2f3; border-bottom: 1px solid #eef2f3; }
+.customer-account-details > div { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.customer-account-details span, .customer-account-reading > span { color: #8b9ba4; font-size: 8px; }
+.customer-account-details strong { overflow: hidden; color: #405b6b; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.customer-account-reading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 11px; }
+.customer-account-reading strong { color: #16878d; font-size: 10px; }
+.customer-empty-state { display: flex; flex-direction: column; align-items: center; padding: 26px 15px 20px; text-align: center; }
+.customer-empty-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; color: #16878d; background: #eaf6f4; }
+.customer-empty-state > strong { margin-top: 9px; color: #3d5868; font-size: 11px; }
+.customer-empty-state p { margin: 5px 0 0; color: #8b9ba4; font-size: 9px; }
+.customer-bill-table-wrap { overflow-x: auto; }
+.customer-bill-table { width: 100%; min-width: 710px; border-collapse: collapse; text-align: left; }
+.customer-bill-table th { height: 37px; padding: 0 10px; border-bottom: 1px solid #edf1f3; color: #91a0a9; background: #fafcfc; font-size: 7px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.customer-bill-table td { height: 53px; padding: 7px 10px; border-bottom: 1px solid #f0f3f4; color: #637985; font-size: 9px; white-space: nowrap; }
+.customer-bill-table tbody tr:last-child td { border-bottom: 0; }
+.customer-bill-table td:first-child { display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.customer-invoice-id { color: #315366; font-weight: 700; }
+.customer-bill-table td small { color: #9ba8af; font-size: 7px; }
+.customer-bill-balance { color: #2f4d5e !important; font-weight: 700; }
+.customer-bill-status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 20px; font-size: 7px; }
+.customer-bill-status.bill-due { color: #a4783e; background: #fff5e8; }.customer-bill-status.bill-due i { background: #daa752; }
+.customer-bill-status.bill-paid { color: #48866f; background: #eaf7f0; }.customer-bill-status.bill-paid i { background: #50b48b; }
+.customer-table-empty { min-height: 80px; display: flex; align-items: center; justify-content: center; gap: 9px; color: #8b9ba4; font-size: 10px; }
+.customer-table-empty svg { color: #99abb3; }
+.customer-payment-info { display: flex; align-items: center; gap: 10px; margin-top: 13px; padding: 11px 12px; border: 1px solid #e8eff0; border-radius: 9px; color: #81939d; background: #f8fbfb; font-size: 8px; line-height: 1.55; }
+.customer-payment-info-icon { width: 28px; height: 28px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 8px; color: #4c8f89; background: #eaf5f2; }
+.customer-payment-info strong { margin-right: 4px; color: #4d6978; }
+.customer-activity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.customer-activity-grid .customer-content-section { margin-bottom: 0; }
+.customer-activity-list { display: flex; flex-direction: column; }
+.customer-activity-row { min-height: 51px; display: flex; align-items: center; gap: 9px; border-top: 1px solid #eff3f4; }
+.customer-activity-icon { width: 29px; height: 29px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 9px; color: #388d85; background: #eef7f4; }
+.payment-activity-icon { color: #687db8; background: #f0f2fa; }
+.customer-activity-main { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 4px; }
+.customer-activity-main strong { overflow: hidden; color: #476170; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.customer-activity-main small { color: #9aa8af; font-size: 7px; }
+.customer-activity-value { color: #355467; font-size: 9px; white-space: nowrap; }
+.customer-compact-empty { padding: 15px 0 4px; color: #8b9ba4; font-size: 9px; }
+.customer-dashboard-footer { display: flex; justify-content: space-between; gap: 15px; padding: 21px 2px 0; color: #96a4ac; font-size: 8px; }
+.customer-dashboard-error { margin: 0 0 15px; }
+.customer-load-error { min-height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 25px; border: 1px solid #e6edef; border-radius: 14px; background: #fff; text-align: center; }
+.customer-load-error > strong { margin-top: 12px; color: #355365; font: 800 15px "Manrope", sans-serif; }
+.customer-load-error > p { max-width: 430px; margin: 7px 0 14px; color: #82939d; font-size: 10px; line-height: 1.6; }
+.customer-load-error > div { display: flex; align-items: center; gap: 12px; }
+.customer-load-error .customer-submit-button { width: auto; min-width: 110px; height: 37px; padding: 0 13px; font-size: 9px; }
+.customer-error-signout { border: 0; color: #728691; background: transparent; font-size: 9px; font-weight: 700; }
+.customer-loading-title, .customer-loading-card, .customer-loading-grid span { border-radius: 12px; background: linear-gradient(90deg, #eaf0f2 25%, #f3f6f7 50%, #eaf0f2 75%); background-size: 200% 100%; animation: customer-shimmer 1.35s infinite linear; }
+.customer-loading-title { width: 300px; height: 40px; margin-bottom: 22px; }
+.customer-loading-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+.customer-loading-grid span { height: 115px; }
+.customer-loading-card { height: 240px; margin-top: 16px; }
+@keyframes customer-shimmer { to { background-position: -200% 0; } }
+
+@media (max-width: 900px) {
+  .customer-auth-story { padding: 44px 35px 24px; }
+  .customer-auth-panel { padding-right: 32px; padding-left: 32px; }
+  .customer-water-art { right: 8px; opacity: .55; }
+  .customer-welcome-panel { grid-template-columns: minmax(0, 1fr) 240px; }
+  .customer-dashboard-header { padding-right: 24px; padding-left: 24px; }
+}
+@media (max-width: 700px) {
+  .customer-public-header { width: calc(100% - 30px); height: 64px; }
+  .customer-auth-layout { width: calc(100% - 24px); grid-template-columns: 1fr; margin-bottom: 14px; border-radius: 17px; }
+  .customer-auth-story { min-height: 300px; padding: 30px 24px 20px; }
+  .customer-auth-story h1 { margin: 14px 0 8px; font-size: 30px; }
+  .customer-auth-story p { max-width: 300px; font-size: 11px; }
+  .customer-story-points { flex-direction: row; flex-wrap: wrap; gap: 8px 14px; margin-top: 16px; }
+  .customer-story-points span { font-size: 9px; }
+  .customer-story-foot { margin-top: 25px; font-size: 8px; }
+  .customer-water-art { right: -35px; bottom: 4px; transform: scale(.66); transform-origin: bottom right; }
+  .customer-auth-panel { padding: 30px 22px 20px; }
+  .customer-auth-card h2 { font-size: 22px; }
+  .customer-dashboard-header { height: 64px; padding: 0 14px; }
+  .customer-logo-mark { width: 34px; height: 34px; }
+  .customer-header-account { display: none; }
+  .customer-dashboard-tools { gap: 7px; }
+  .customer-signout { padding: 0 8px; }
+  .customer-dashboard-main { width: calc(100% - 24px); padding-top: 24px; }
+  .customer-page-intro { align-items: flex-start; }
+  .customer-page-intro h1 { font-size: 22px; }
+  .customer-today { font-size: 0; padding: 8px; }
+  .customer-today svg { width: 16px; height: 16px; }
+  .customer-welcome-panel { min-height: 210px; grid-template-columns: 1fr; }
+  .customer-welcome-copy { padding: 24px; }
+  .customer-welcome-copy h2 { font-size: 22px; }
+  .customer-welcome-visual { position: absolute; top: 0; right: 0; width: 220px; height: 210px; opacity: .35; }
+  .customer-welcome-meta { gap: 9px 13px; }
+  .customer-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .customer-metric-card { min-height: 108px; grid-template-columns: 31px 1fr; column-gap: 8px; padding: 12px; }
+  .customer-metric-icon { width: 30px; height: 30px; }
+  .customer-metric-icon svg { width: 16px; height: 16px; }
+  .customer-metric-card > strong { font-size: 16px; }
+  .customer-metric-card:last-child { grid-column: 1 / -1; }
+  .customer-content-section { padding: 15px 13px; }
+  .customer-account-grid { grid-template-columns: 1fr; }
+  .customer-activity-grid { grid-template-columns: 1fr; gap: 10px; }
+  .customer-dashboard-footer { flex-direction: column; gap: 5px; }
+}
