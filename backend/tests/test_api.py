@@ -7,10 +7,13 @@ import httpx
 
 _test_directory = tempfile.TemporaryDirectory(prefix="dis-smart-water-tests-")
 os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_test_directory.name) / 'api.db').as_posix()}"
+os.environ["ADMIN_USERNAME"] = "test-admin"
+os.environ["ADMIN_PASSWORD"] = "test-password-long-enough"
 os.environ.pop("MQTT_HOST", None)
 
-from app.database import engine
+from app.database import SessionLocal, engine
 from app.main import app, lifespan
+from app.services.customer_auth import issue_customer_invite
 
 
 def test_seeded_api_can_record_reading_and_generate_bill():
@@ -18,6 +21,24 @@ def test_seeded_api_can_record_reading_and_generate_bill():
         async with lifespan(app):
             transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+                unauthenticated_admin_api = await client.get("/api/v1/meters")
+                assert unauthenticated_admin_api.status_code == 401
+                unauthenticated_legacy_api = await client.get("/api/meters")
+                assert unauthenticated_legacy_api.status_code == 401
+
+                invalid_admin_login = await client.post(
+                    "/api/v1/admin-auth/login",
+                    json={"username": "test-admin", "password": "wrong-password"},
+                )
+                assert invalid_admin_login.status_code == 401
+                admin_login = await client.post(
+                    "/api/v1/admin-auth/login",
+                    json={"username": "test-admin", "password": "test-password-long-enough"},
+                )
+                assert admin_login.status_code == 200
+                admin_token = admin_login.json()["access_token"]
+                client.headers.update({"Authorization": f"Bearer {admin_token}"})
+
                 meters = await client.get("/api/meters")
                 assert meters.status_code == 200
                 meter = meters.json()[0]
@@ -87,6 +108,71 @@ def test_seeded_api_can_record_reading_and_generate_bill():
                 )
                 assert tariff.status_code == 201
                 assert len(tariff.json()["blocks"]) == 3
+
+                outsider = await client.post(
+                    "/api/v1/customers",
+                    json={"full_name": "Other Customer", "email": "other@example.com"},
+                )
+                assert outsider.status_code == 201
+                outsider_account = await client.post(
+                    "/api/v1/accounts",
+                    json={"account_number": "AC-2002", "customer_id": outsider.json()["id"]},
+                )
+                assert outsider_account.status_code == 201
+
+                with SessionLocal() as db:
+                    activation_code = issue_customer_invite(db, "demo@example.com")
+
+                unauthenticated = await client.get("/api/v1/customer-portal/overview")
+                assert unauthenticated.status_code == 401
+
+                activation = await client.post(
+                    "/api/v1/customer-portal/setup",
+                    json={"activation_code": activation_code, "password": "a-secure-demo-password"},
+                )
+                assert activation.status_code == 200
+                customer_token = activation.json()["access_token"]
+                cross_role_admin_access = await client.get(
+                    "/api/v1/customers",
+                    headers={"Authorization": f"Bearer {customer_token}"},
+                )
+                assert cross_role_admin_access.status_code == 401
+
+                replay = await client.post(
+                    "/api/v1/customer-portal/setup",
+                    json={"activation_code": activation_code, "password": "another-secure-password"},
+                )
+                assert replay.status_code == 400
+
+                wrong_password = await client.post(
+                    "/api/v1/customer-portal/login",
+                    json={"email": "demo@example.com", "password": "incorrect-password"},
+                )
+                assert wrong_password.status_code == 401
+
+                overview = await client.get(
+                    "/api/v1/customer-portal/overview",
+                    headers={"Authorization": f"Bearer {customer_token}"},
+                )
+                assert overview.status_code == 200
+                assert overview.json()["customer"]["email"] == "demo@example.com"
+                assert [account["account_number"] for account in overview.json()["accounts"]] == ["AC-1001"]
+
+                logout = await client.post(
+                    "/api/v1/customer-portal/logout",
+                    headers={"Authorization": f"Bearer {customer_token}"},
+                )
+                assert logout.status_code == 204
+                expired_session = await client.get(
+                    "/api/v1/customer-portal/overview",
+                    headers={"Authorization": f"Bearer {customer_token}"},
+                )
+                assert expired_session.status_code == 401
+
+                admin_logout = await client.post("/api/v1/admin-auth/logout")
+                assert admin_logout.status_code == 204
+                revoked_admin_access = await client.get("/api/v1/customers")
+                assert revoked_admin_access.status_code == 401
 
     try:
         asyncio.run(exercise_api())

@@ -8,13 +8,19 @@ An early development MVP for the DIS Smart Water Solutions platform. It implemen
 - MQTT telemetry ingestion with monotonic-register validation, duplicate handling and valid late/out-of-order reading support
 - Flat or progressive-block tariffs with a fixed charge
 - Postpaid bill generation and manual/cash payment recording with idempotent retries
-- Responsive operator dashboard and a Docker meter simulator
+- Responsive operator dashboard, authenticated customer portal and a Docker meter simulator
 
 The simulator publishes an increasing `WM-1001` register value every 10 seconds. It reads the current register from the API on startup so container restarts do not reset the simulated meter.
 
 ## Run with Docker Compose
 
-Install and start Docker Desktop, then run from the repository root:
+Configure the operator login first. From the repository root, copy `.env.example` to `.env` and replace the placeholder password with a private password of at least 12 characters:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Then install and start Docker Desktop and run from the repository root:
 
 ```sh
 docker compose up --build -d
@@ -23,11 +29,24 @@ docker compose ps
 
 Compose starts Mosquitto, the FastAPI backend, the dashboard and the meter simulator. It waits for the API health check before starting the dashboard and simulator. Use `docker compose logs -f` to view service logs; stop the stack with `docker compose down`.
 
-- Dashboard: <http://localhost:5173>
+- Admin dashboard: <http://localhost:5173/admin>
+- Customer portal: <http://localhost:5173/portal>
 - API documentation: <http://localhost:8000/docs>
 - MQTT broker: `localhost:1883`
 
 SQLite data is persisted in the `water-data` Docker volume and Mosquitto data in `mosquitto-data`. Anonymous MQTT access is enabled for local development only; do not expose the broker to an untrusted network.
+
+The admin and customer portals use separate URLs, sign-in forms, and bearer sessions. Admin credentials are configured with `ADMIN_USERNAME` and `ADMIN_PASSWORD` in the ignored local `.env` file. The default username is `admin`; choose a strong password and do not commit `.env`.
+
+## Customer portal access
+
+The customer portal at `/portal` provides account balances, bills, recent meter readings and recorded payments. Customer access is tied to an existing customer record and is activated with a one-time code. From the repository root, issue a code for a customer whose email is already in the operator dashboard:
+
+```sh
+docker compose exec backend python -m app.cli invite-customer --email demo@example.com
+```
+
+Share the printed code privately with that customer. Codes expire after seven days by default and can only be used once; the customer chooses a password of at least 12 characters during activation. Use `--expires-in-days` to set a shorter or longer validity (1–30 days). Passwords are stored as salted PBKDF2 hashes and customer sessions expire after 12 hours. The portal does not support password recovery, email verification, or online payments yet.
 
 ## REST API
 
@@ -35,6 +54,12 @@ The versioned API base path is `/api/v1`; unversioned `/api` routes remain avail
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
+| `POST` | `/api/v1/admin-auth/login` | Sign in as the configured operator |
+| `POST` | `/api/v1/admin-auth/logout` | Revoke the current admin session |
+| `POST` | `/api/v1/customer-portal/setup` | Activate a customer account with a one-time code |
+| `POST` | `/api/v1/customer-portal/login` | Sign in and receive a bearer session token |
+| `GET` | `/api/v1/customer-portal/overview` | View only the signed-in customer's accounts and billing data |
+| `POST` | `/api/v1/customer-portal/logout` | Revoke the current customer session |
 | `GET`, `POST` | `/api/v1/customers` | List or create customers |
 | `GET`, `POST` | `/api/v1/accounts` | List or create accounts |
 | `GET` | `/api/v1/accounts/{id}/balance` | Calculate outstanding balance |
@@ -77,6 +102,6 @@ Payments currently support manual/cash recording only. Each payment needs a uniq
 
 ## Scope and known gaps
 
-The attached platform document is the target design and roadmap, not a declaration that all of its modules are implemented. This codebase currently demonstrates parts of rollout phases 1–2. Still planned or incomplete are meter asset/health metadata, interval-data storage, estimation and reset workflows, tariff effective-date versioning and levies/taxes, pre-bill exception review, external payment adapters/webhooks and reconciliation, RBAC and audit controls, customer self-service, alerts, collections, prepaid, DMA/NRW analytics, work orders/field app, production PostgreSQL/TimescaleDB, TLS, backups and observability.
+The attached platform document is the target design and roadmap, not a declaration that all of its modules are implemented. This codebase currently demonstrates parts of rollout phases 1–2. Still planned or incomplete are meter asset/health metadata, interval-data storage, estimation and reset workflows, tariff effective-date versioning and levies/taxes, pre-bill exception review, external payment adapters/webhooks and reconciliation, admin RBAC and audit controls, customer profile changes and password recovery, email verification, alerts, collections, prepaid, DMA/NRW analytics, work orders/field app, production PostgreSQL/TimescaleDB, TLS, backups and observability.
 
-This is a local development starter, not production-ready or compliant with the document’s security and availability targets. MQTT allows anonymous local connections, the API has no authentication/RBAC, and SQLite is used for the demo. Production use requires security controls, migrations, durable backups, monitoring and deployment-specific regulatory review.
+This is a local development starter, not production-ready or compliant with the document’s security and availability targets. Admin APIs and customer portal APIs now require separate bearer sessions, but the admin account is a single environment-configured operator rather than full RBAC. MQTT allows anonymous local connections, email verification is not implemented, and SQLite is used for the demo. Do not expose this app to the public internet until TLS, durable backups, monitoring and deployment-specific regulatory controls are in place.

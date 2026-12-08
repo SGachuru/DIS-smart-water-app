@@ -152,3 +152,82 @@ class PaymentRead(ORMModel):
 class AccountBalanceRead(BaseModel):
     account_id: int
     balance: float
+
+
+class CustomerPortalSetup(BaseModel):
+    activation_code: str = Field(min_length=20, max_length=128)
+    password: str = Field(min_length=12, max_length=128)
+
+
+class CustomerPortalLogin(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class CustomerPortalSession(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_at: datetime
+
+
+class CustomerPortalCustomer(BaseModel):
+    full_name: str
+    email: str | None
+
+
+class CustomerPortalAccount(BaseModel):
+    id: int
+    account_number: str
+    status: str
+    balance: float
+    meter_serial_number: str | None
+    latest_reading_m3: float | None
+    latest_reading_at: datetime | None
+
+
+class CustomerPortalBill(BaseModel):
+    id: int
+    account_id: int
+    previous_reading_m3: float
+    current_reading_m3: float
+    usage_m3: float
+    amount: float
+    balance: float
+    issued_at: datetime
+    due_date: datetime
+    status: str
+
+
+class CustomerPortalReading(BaseModel):
+    account_number: str
+    meter_serial_number: str
+    reading_m3: float
+    recorded_at: datetime
+    source: str
+
+
+class CustomerPortalPayment(BaseModel):
+    reference: str
+    bill_id: int
+    amount: float
+    channel: str
+    recorded_at: datetime
+
+
+class CustomerPortalOverview(BaseModel):
+    customer: CustomerPortalCustomer
+    accounts: list[CustomerPortalAccount]
+    bills: list[CustomerPortalBill]
+    readings: list[CustomerPortalReading]
+    payments: list[CustomerPortalPayment]
+
+
+class AdminLogin(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class AdminSessionResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_at: datetime

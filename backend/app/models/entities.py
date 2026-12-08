@@ -20,6 +20,7 @@ class Customer(Base):
     email: Mapped[str | None] = mapped_column(String(254), unique=True)
     phone: Mapped[str | None] = mapped_column(String(40))
     accounts: Mapped[list["Account"]] = relationship(back_populates="customer")
+    credential: Mapped["CustomerCredential | None"] = relationship(back_populates="customer", uselist=False)
 
 
 class Account(Base):
@@ -122,3 +123,37 @@ class LedgerEntry(Base):
     amount: Mapped[float] = mapped_column(Float, nullable=False)
     reference: Mapped[str] = mapped_column(String(120), nullable=False)
     recorded_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class CustomerCredential(Base):
+    __tablename__ = "customer_credentials"
+
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    customer: Mapped[Customer] = relationship(back_populates="credential")
+
+
+class CustomerInvite(Base):
+    __tablename__ = "customer_invites"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), index=True, nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class CustomerSession(Base):
+    __tablename__ = "customer_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), nullable=False, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class AdminSession(Base):
+    __tablename__ = "admin_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    username: Mapped[str] = mapped_column(String(100), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)

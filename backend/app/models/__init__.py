@@ -1,8 +1,12 @@
 from app.models.entities import (
     Account,
+    AdminSession,
     Base,
     Bill,
     Customer,
+    CustomerCredential,
+    CustomerInvite,
+    CustomerSession,
     LedgerEntry,
     Meter,
     Payment,
@@ -13,9 +17,13 @@ from app.models.entities import (
 
 __all__ = [
     "Account",
+    "AdminSession",
     "Base",
     "Bill",
     "Customer",
+    "CustomerCredential",
+    "CustomerInvite",
+    "CustomerSession",
     "LedgerEntry",
     "Meter",
     "Payment",

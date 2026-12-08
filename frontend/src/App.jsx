@@ -5,13 +5,20 @@ const PAGE_SIZE = 100;
 const money = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });
 
 async function request(path, options = {}) {
+  const token = sessionStorage.getItem("adminSessionToken");
   const response = await fetch(`${API}${path}`, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token && path !== "/admin-auth/login" ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || `Request failed (${response.status})`);
+    const error = new Error(body.detail || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
   if (response.status === 204) return null;
   return response.json();
@@ -42,6 +49,9 @@ function Icon({ name, size = 18 }) {
 }
 
 function App() {
+  const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem("adminSessionToken") || "");
+  const [adminUsername, setAdminUsername] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
   const [page, setPage] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [customers, setCustomers] = useState([]);
@@ -90,13 +100,17 @@ function App() {
       });
     } catch (err) {
       setError(err.message);
+      if (err.status === 401) {
+        sessionStorage.removeItem("adminSessionToken");
+        setAdminToken("");
+      }
     }
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { if (adminToken) refresh(); }, [adminToken, refresh]);
 
   useEffect(() => {
-    if (page !== "Overview") return undefined;
+    if (!adminToken || page !== "Overview") return undefined;
     const timer = setInterval(async () => {
       try {
         const latestReadings = await request(`/readings?limit=${PAGE_SIZE}&offset=0`);
@@ -104,10 +118,44 @@ function App() {
         setHasMore((current) => ({ ...current, readings: latestReadings.length === PAGE_SIZE }));
       } catch (err) {
         setError(err.message);
+        if (err.status === 401) {
+          sessionStorage.removeItem("adminSessionToken");
+          setAdminToken("");
+        }
       }
     }, 10_000);
     return () => clearInterval(timer);
-  }, [page]);
+  }, [adminToken, page]);
+
+  async function signInAdmin(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const session = await request("/admin-auth/login", {
+        method: "POST",
+        body: JSON.stringify({ username: adminUsername, password: adminPassword }),
+      });
+      sessionStorage.setItem("adminSessionToken", session.access_token);
+      setAdminPassword("");
+      setAdminToken(session.access_token);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOutAdmin() {
+    try {
+      await request("/admin-auth/logout", { method: "POST" });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      sessionStorage.removeItem("adminSessionToken");
+      setAdminToken("");
+    }
+  }
 
   const customerName = useCallback((accountId) => {
     const account = accounts.find((item) => item.id === accountId);
@@ -357,6 +405,29 @@ function App() {
     return <Table resource="bills" setRows={setBills} columns={["Invoice", "Customer", "Usage", "Amount", "Balance", "Issued", "Due", "Status"]} rows={bills} renderRow={(row) => <tr key={row.id}><td><strong>INV-{String(row.id).padStart(5, "0")}</strong></td><td>{customerName(row.account_id)}</td><td>{Number(row.usage_m3).toFixed(2)} m³</td><td><strong>{money.format(row.amount)}</strong></td><td>{money.format(outstandingFor(row))}</td><td className="muted">{shortDate(row.issued_at)}</td><td className="muted">{shortDate(row.due_date)}</td><td><Status value={row.status} /></td></tr>} />;
   }
 
+  if (!adminToken) {
+    return (
+      <div className="portal-shell">
+        <header className="portal-header">
+          <div className="portal-brand"><span className="brand-icon">D</span><span><strong>DIS</strong> <em>Water</em></span></div>
+          <span className="portal-header-label">ADMIN SIGN-IN</span>
+        </header>
+        {error && <div className="portal-alert" role="alert">{error}</div>}
+        <main className="portal-auth">
+          <span className="section-kicker">OPERATOR ACCESS</span>
+          <h1>Admin sign-in</h1>
+          <p>Sign in to manage customers, meters, readings, billing and payments.</p>
+          <form onSubmit={signInAdmin} className="portal-form">
+            <label className="field"><span>Username</span><input value={adminUsername} onChange={(event) => setAdminUsername(event.target.value)} autoComplete="username" required /></label>
+            <label className="field"><span>Password</span><input type="password" value={adminPassword} onChange={(event) => setAdminPassword(event.target.value)} autoComplete="current-password" required /></label>
+            <button className="primary-button" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
+          </form>
+          <p className="admin-setup-note">Configure ADMIN_USERNAME and ADMIN_PASSWORD in your local .env file. Use a password with at least 12 characters, then restart the app.</p>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className={`app-shell ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
       <aside className={`sidebar ${sidebarOpen ? "open" : "closed"}`} aria-hidden={!sidebarOpen}>
@@ -390,6 +461,7 @@ function App() {
             {page !== "Overview" && <div className="search-box"><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${page.toLowerCase()}...`} /></div>}
             {page !== "Overview" && <button className="primary-button" onClick={openAdd}><Icon name="plus" size={16} />{addLabel}</button>}
             <button className="icon-button top-refresh" onClick={refresh} aria-label="Refresh data"><Icon name="refresh" size={17} /></button>
+            <button className="secondary-button admin-signout" onClick={signOutAdmin}>Sign out</button>
           </div>
         </header>
 
