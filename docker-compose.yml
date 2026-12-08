@@ -2,7 +2,7 @@ services:
   mqtt:
     image: eclipse-mosquitto:2
     ports:
-      - "1883:1883"
+      - "127.0.0.1:1883:1883"
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto-data:/mosquitto/data
@@ -15,10 +15,12 @@ services:
       DATABASE_URL: sqlite:////data/water.db
       MQTT_HOST: mqtt
       MQTT_PORT: "1883"
+      APP_ENV: ${APP_ENV:-development}
+      ALLOW_WEAK_DEMO_PASSWORDS: ${ALLOW_WEAK_DEMO_PASSWORDS:-false}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - water-data:/data
     depends_on:
@@ -38,7 +40,7 @@ services:
     environment:
       BACKEND_URL: http://backend:8000
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     depends_on:
       backend:
         condition: service_healthy
@@ -53,6 +55,9 @@ services:
   simulator:
     build:
       context: ./simulator
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     command: ["python", "publish_readings.py", "--broker", "mqtt", "--api-url", "http://backend:8000", "--interval", "10"]
     depends_on:
       mqtt:

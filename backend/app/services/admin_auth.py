@@ -23,10 +23,15 @@ def hash_token(token: str) -> str:
 def configured_admin_credentials() -> tuple[str, str]:
     username = os.getenv("ADMIN_USERNAME", "").strip()
     password = os.getenv("ADMIN_PASSWORD", "")
-    if not username or len(password) < 12:
+    allow_weak_demo_password = (
+        os.getenv("APP_ENV", "").lower() == "development"
+        and os.getenv("ALLOW_WEAK_DEMO_PASSWORDS", "").lower() in {"1", "true"}
+    )
+    minimum_length = 1 if allow_weak_demo_password else 12
+    if not username or len(password) < minimum_length:
         raise HTTPException(
             status_code=503,
-            detail="Admin login is not configured. Set ADMIN_USERNAME and an ADMIN_PASSWORD of at least 12 characters.",
+            detail=f"Admin login is not configured. Set ADMIN_USERNAME and an ADMIN_PASSWORD of at least {minimum_length} characters.",
         )
     return username, password
 

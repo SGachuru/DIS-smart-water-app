@@ -7,8 +7,8 @@ import httpx
 
 _test_directory = tempfile.TemporaryDirectory(prefix="dis-smart-water-tests-")
 os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_test_directory.name) / 'api.db').as_posix()}"
-os.environ["ADMIN_USERNAME"] = "test-admin"
-os.environ["ADMIN_PASSWORD"] = "test-password-long-enough"
+os.environ["ADMIN_USERNAME"] = "stan"
+os.environ["ADMIN_PASSWORD"] = "123456789"
 os.environ.pop("MQTT_HOST", None)
 
 from app.database import SessionLocal, engine

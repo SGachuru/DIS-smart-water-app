@@ -29,6 +29,7 @@ docker compose ps
 
 Compose starts Mosquitto, the FastAPI backend, the dashboard and the meter simulator. It waits for the API health check before starting the dashboard and simulator. Use `docker compose logs -f` to view service logs; stop the stack with `docker compose down`.
 
+- Landing page: <http://localhost:5173/>
 - Admin dashboard: <http://localhost:5173/admin>
 - Customer portal: <http://localhost:5173/portal>
 - API documentation: <http://localhost:8000/docs>
@@ -36,7 +37,7 @@ Compose starts Mosquitto, the FastAPI backend, the dashboard and the meter simul
 
 SQLite data is persisted in the `water-data` Docker volume and Mosquitto data in `mosquitto-data`. Anonymous MQTT access is enabled for local development only; do not expose the broker to an untrusted network.
 
-The admin and customer portals use separate URLs, sign-in forms, and bearer sessions. Admin credentials are configured with `ADMIN_USERNAME` and `ADMIN_PASSWORD` in the ignored local `.env` file. The default username is `admin`; choose a strong password and do not commit `.env`.
+The admin and customer portals use separate URLs, sign-in forms, and bearer sessions. Admin credentials are configured with `ADMIN_USERNAME` and `ADMIN_PASSWORD` in the ignored local `.env` file. The default username is `admin`; choose a strong password of at least 12 characters and do not commit `.env`. For isolated local demos only, a shorter password can be enabled by setting `ALLOW_WEAK_DEMO_PASSWORDS=true` while `APP_ENV=development`; never enable this for a network-accessible deployment. Compose binds the web/API/MQTT ports to localhost.
 
 ## Customer portal access
 

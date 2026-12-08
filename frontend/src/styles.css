@@ -353,6 +353,32 @@ tbody tr:hover { background: #fbfdfe; }
 .portal-list-row small { color: #94a2ad; font-size: 9px; }
 .portal-list-row > strong { white-space: nowrap; }
 .portal-loading { padding: 15vh 16px; color: #7d8e9d; text-align: center; font-size: 12px; }
+.landing-shell { min-height: 100vh; display: flex; flex-direction: column; color: #183247; }
+.landing-header { height: 76px; display: flex; align-items: center; gap: 18px; padding: 0 clamp(18px, 5vw, 64px); border-bottom: 1px solid #e6edf2; background: rgba(255,255,255,.92); }
+.landing-brand { display: flex; align-items: center; gap: 10px; color: #183247; }
+.landing-brand > span:last-child { font-size: 15px; }
+.landing-brand strong { font: 800 17px "Manrope", sans-serif; }
+.landing-brand em { color: #8193a1; font-style: normal; }
+.landing-header-label { margin-left: auto; color: #8294a2; font-size: 9px; font-weight: 800; letter-spacing: .14em; }
+.landing-content { width: min(940px, calc(100% - 32px)); margin: auto; padding: 70px 0; }
+.landing-intro { margin-bottom: 32px; text-align: center; }
+.landing-intro h1 { margin: 10px 0; color: #17304a; font: 800 clamp(30px, 5vw, 43px)/1.12 "Manrope", sans-serif; letter-spacing: -.05em; }
+.landing-intro p { margin: 0; color: #7d8e9d; font-size: 13px; }
+.landing-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.landing-choice { min-height: 250px; display: flex; flex-direction: column; align-items: flex-start; padding: 25px; border: 1px solid #e5ecf1; border-radius: 16px; color: #183247; background: rgba(255,255,255,.96); box-shadow: 0 8px 26px rgba(29,55,79,.055); text-decoration: none; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.landing-choice:hover { transform: translateY(-3px); border-color: #b9d8da; box-shadow: 0 14px 32px rgba(29,55,79,.09); }
+.landing-choice:focus-visible { outline: 3px solid rgba(31,151,155,.3); outline-offset: 3px; }
+.landing-choice-icon { width: 43px; height: 43px; display: grid; place-items: center; margin-bottom: 20px; border-radius: 12px; color: #16878d; background: #eaf6f5; }
+.landing-choice-icon svg { width: 21px; height: 21px; }
+.admin-choice .landing-choice-icon { color: #557eca; background: #edf3ff; }
+.landing-choice-kicker { color: #8294a2; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
+.landing-choice > strong { margin-top: 6px; color: #1a354d; font: 800 19px "Manrope", sans-serif; }
+.landing-choice-description { margin-top: 8px; color: #7d8e9d; font-size: 11px; line-height: 1.6; }
+.landing-choice-action { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 20px; color: #16878d; font-size: 11px; font-weight: 700; }
+.admin-choice .landing-choice-action { color: #557eca; }
+.landing-choice-action span { font-size: 17px; transition: transform .18s ease; }
+.landing-choice:hover .landing-choice-action span { transform: translateX(3px); }
+.landing-footer { margin: 21px 0 0; color: #98a7b2; font-size: 10px; text-align: center; }
 @media (max-width: 700px) {
   .portal-header { height: 64px; padding: 0 16px; }
   .portal-content { width: calc(100% - 24px); margin-top: 18px; }
@@ -361,4 +387,8 @@ tbody tr:hover { background: #fbfdfe; }
   .portal-history-grid { grid-template-columns: 1fr; }
   .portal-section { padding: 16px; }
   .portal-auth { margin-top: 7vh; padding: 25px 20px; }
+  .landing-header { height: 64px; padding: 0 16px; }
+  .landing-content { padding: 48px 0; }
+  .landing-choices { grid-template-columns: 1fr; gap: 12px; }
+  .landing-choice { min-height: 220px; padding: 21px; }
 }
