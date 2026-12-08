@@ -7,7 +7,9 @@ import httpx
 
 _test_directory = tempfile.TemporaryDirectory(prefix="dis-smart-water-tests-")
 os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_test_directory.name) / 'api.db').as_posix()}"
-os.environ["ADMIN_USERNAME"] = "stan"
+os.environ["APP_ENV"] = "development"
+os.environ["ALLOW_WEAK_DEMO_PASSWORDS"] = "true"
+os.environ["ADMIN_USERNAME"] = "John Doe"
 os.environ["ADMIN_PASSWORD"] = "123456789"
 os.environ.pop("MQTT_HOST", None)
 
@@ -28,12 +30,12 @@ def test_seeded_api_can_record_reading_and_generate_bill():
 
                 invalid_admin_login = await client.post(
                     "/api/v1/admin-auth/login",
-                    json={"username": "test-admin", "password": "wrong-password"},
+                    json={"username": "John Doe", "password": "wrong-password"},
                 )
                 assert invalid_admin_login.status_code == 401
                 admin_login = await client.post(
                     "/api/v1/admin-auth/login",
-                    json={"username": "test-admin", "password": "test-password-long-enough"},
+                    json={"username": "John Doe", "password": "123456789"},
                 )
                 assert admin_login.status_code == 200
                 admin_token = admin_login.json()["access_token"]
